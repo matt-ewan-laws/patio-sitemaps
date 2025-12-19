@@ -13,6 +13,7 @@
     "lib": "lib"
   },
   "scripts": {
+    "build": "./bin/hreflang-sitemap.js --input urls.csv",
     "test": "echo \"Error: no test specified\" && exit 1"
   }
 }
