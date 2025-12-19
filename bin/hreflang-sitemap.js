@@ -4,18 +4,20 @@ const fs = require('fs');
 const path = require('path');
 const {
   generateHreflangSitemapsFromCsvText,
-} = require('../lib/hreflangSitemaps');
+} = require('../lib/hreflangSitemaps.js');
 
 function printHelp() {
   console.log(`
 Usage:
-  hreflang-sitemap --input <file.csv> --uk-base <url> --us-base <url> --au-base <url> [options]
+  node bin/hreflang-sitemap.js --input <file.csv> [options]
 
 Required:
   --input <path>        CSV file path
-  --uk-base <url>       Base URL for UK (e.g. https://example.co.uk)
-  --us-base <url>       Base URL for US (e.g. https://example.com)
-  --au-base <url>       Base URL for AU (e.g. https://example.com.au)
+
+Base URLs (optional – defaults match the web UI):
+  --uk-base <url>       UK base URL (default: https://patioblackspotremoval.com)
+  --us-base <url>       US base URL (default: https://patioblackspotremovers.com)
+  --au-base <url>       AU base URL (default: https://patioblackspotremoval.com.au)
 
 Options:
   --output <dir>        Output directory (default: ./web)
@@ -29,14 +31,8 @@ Options:
   --au-lang <code>      AU hreflang (default: en-AU)
   --x-default <url>     Include x-default hreflang pointing to this URL
 
-Examples:
-  hreflang-sitemap \\
-    --input slugs.csv \\
-    --uk-base https://patioblackspotremoval.com \\
-    --us-base https://patioblackspotremovers.com \\
-    --au-base https://patioblackspotremoval.com.au
-
-  hreflang-sitemap --input slugs.csv --uk-base ... --us-base ... --au-base ... --append-slash --x-default https://www.example.com
+Example:
+  node bin/hreflang-sitemap.js --input urls.csv
 `);
 }
 
@@ -75,17 +71,12 @@ function parseArgs(argv) {
     process.exit(1);
   }
 
-  const ukBase = args['uk-base'];
-  const usBase = args['us-base'];
-  const auBase = args['au-base'];
-
-  if (!ukBase || !usBase || !auBase) {
-    console.error(
-      'Error: --uk-base, --us-base, and --au-base are all required.\n'
-    );
-    printHelp();
-    process.exit(1);
-  }
+  const ukBase =
+    args['uk-base'] || 'https://patioblackspotremoval.com';
+  const usBase =
+    args['us-base'] || 'https://patioblackspotremovers.com';
+  const auBase =
+    args['au-base'] || 'https://patioblackspotremoval.com.au';
 
   const outputDir = args.output || './web';
   const delimiter = args.delimiter || ',';
@@ -143,23 +134,23 @@ function parseArgs(argv) {
     process.exit(1);
   }
 
+  const auPath = path.join(outputDir, 'au-sitemap.xml');
   const ukPath = path.join(outputDir, 'uk-sitemap.xml');
   const usPath = path.join(outputDir, 'us-sitemap.xml');
-  const auPath = path.join(outputDir, 'au-sitemap.xml');
 
   try {
+    fs.writeFileSync(auPath, result.auXml, 'utf8');
     fs.writeFileSync(ukPath, result.ukXml, 'utf8');
     fs.writeFileSync(usPath, result.usXml, 'utf8');
-    fs.writeFileSync(auPath, result.auXml, 'utf8');
   } catch (err) {
     console.error(`Error writing sitemap files: ${err.message}`);
     process.exit(1);
   }
 
   console.log(`Generated sitemaps in ${outputDir}:`);
+  console.log(`  AU: ${auPath} (${result.counts.au} URLs)`);
   console.log(`  UK: ${ukPath} (${result.counts.uk} URLs)`);
   console.log(`  US: ${usPath} (${result.counts.us} URLs)`);
-  console.log(`  AU: ${auPath} (${result.counts.au} URLs)`);
 
   if (result.warnings && result.warnings.length) {
     console.log('\nWarnings:');
